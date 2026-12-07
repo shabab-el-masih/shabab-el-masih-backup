@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>شباب المسيح</title>
+<meta name="theme-color" content="#0b1f4d">
+<meta name="description" content="برنامج شباب المسيح للصلاة والوجبة اليومية - كنيسة الشهداء بأسيوط">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#0b1f4d;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 18px 30px;text-align:center}
+.wrap{width:100%;max-width:420px}
+.cross{font-size:44px;line-height:1;margin-bottom:6px;color:#ffd166}
+h1{font-size:27px;margin:6px 0 4px;font-weight:800;letter-spacing:.2px}
+.sub{font-size:14px;color:#b9c6e6;margin:0 0 22px}
+.install{display:block;background:#ffd166;color:#0b1f4d;text-decoration:none;border:0;border-radius:16px;padding:18px 16px;font-size:19px;font-weight:800;width:100%;box-shadow:0 6px 0 #c9a03d;cursor:pointer}
+.install:active{transform:translateY(2px);box-shadow:0 4px 0 #c9a03d}
+.meta{font-size:12.5px;color:#b9c6e6;margin:9px 0 22px;line-height:1.6}
+.open{display:block;width:100%;background:transparent;color:#fff;border:2px solid #3c5490;border-radius:14px;padding:15px 14px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.open:active{background:#12285c}
+.bar{margin-top:12px;height:8px;border-radius:6px;background:#12285c;overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;background:#ffd166;transition:width .2s}
+.st{margin-top:8px;font-size:12.5px;color:#b9c6e6;min-height:18px}
+.note{margin-top:20px;font-size:12px;color:#8fa0c8;line-height:1.7}
+.foot{margin-top:26px;font-size:11.5px;color:#6f80a8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cross">✝</div>
+  <h1>شباب المسيح</h1>
+  <p class="sub">كنيسة الشهداء بأسيوط</p>
+
+  <a class="install" id="inst" href="/dl/shabab.apk" download>حمّل البرنامج على الموبايل</a>
+  <p class="meta">أندرويد · ٤٩ ميجا · بيشتغل من غير نت بعد التحميل</p>
+
+  <button class="open" id="open" type="button">أو افتحه في المتصفح</button>
+  <div class="bar" id="bar"><i id="barI"></i></div>
+  <div class="st" id="st"></div>
+
+  <p class="note">النسخة اللي في المتصفح بتحمّل البرنامج أول مرة (٦ ميجا)، فاستنى الشريط لحد ما يخلص. بعد كده بيفتح من غير نت.</p>
+  <div class="foot">صلوا من أجل خدمة شباب المسيح</div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('open'),bar=document.getElementById('bar'),barI=document.getElementById('barI'),st=document.getElementById('st');
+  var busy=false;
+  function say(t){st.textContent=t||''}
+  function pct(p){bar.style.display='block';barI.style.width=Math.max(0,Math.min(100,p))+'%'}
+  function mb(n){return (n/1048576).toFixed(1)+' ميجا'}
+  var went=false;
+  function go(){if(went)return;went=true;location.href='app.html'}
+  function cached(){
+    try{
+      if(!window.caches)return Promise.resolve(false);
+      return caches.open('shabab-offline-v490').then(function(c){return c.match('./app.html')}).then(function(h){return !!h}).catch(function(){return false});
+    }catch(e){return Promise.resolve(false)}
+  }
+  btn.addEventListener('click',function(){
+    if(busy)return;busy=true;btn.disabled=true;
+    setTimeout(function(){if(!went){say('بنفتح البرنامج…');go()}},18000);
+    say('بنفتح البرنامج…');
+    cached().then(function(hit){
+      if(hit){say('البرنامج محفوظ على جهازك — بيفتح دلوقتي');go();return}
+      var r;
+      try{r=fetch('app.html',{cache:'force-cache'})}catch(e){go();return}
+      r.then(function(res){
+        if(!res.ok)throw new Error('bad');
+        var total=parseInt(res.headers.get('content-length')||'0',10);
+        if(!res.body||!res.body.getReader){say('بنحمّل البرنامج…');go();return}
+        var rd=res.body.getReader(),got=0;
+        function pump(){
+          return rd.read().then(function(x){
+            if(x.done){pct(100);say('خلصنا — بيفتح');go();return}
+            got+=x.value.length;
+            if(total){pct(got/total*100);say('بنحمّل البرنامج… '+Math.round(got/total*100)+'%')}
+            else{pct(Math.min(95,got/6450400*100));say('بنحمّل البرنامج… '+mb(got))}
+            return pump();
+          });
+        }
+        return pump();
+      }).catch(function(){say('بنفتح البرنامج…');go()});
+    });
+  });
+})();
+</script>
+</body>
+</html>

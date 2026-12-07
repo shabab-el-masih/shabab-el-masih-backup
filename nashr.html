@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إرسال إشعار — شباب المسيح</title>
+<style>
+ body{margin:0;padding:18px 14px 40px;background:#0b1f4d;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
+ .w{max-width:520px;margin:0 auto}
+ h1{font-size:20px;margin:0 0 4px;color:#ffe066}
+ p.s{font-size:14px;color:#cfe0ff;margin:0 0 16px;line-height:1.7}
+ label{display:block;font-size:15px;font-weight:800;margin:14px 0 6px;color:#ffe9a8}
+ input,textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;border-radius:12px;border:2px solid #f2c94c;background:#fff;color:#0b1f4d}
+ textarea{min-height:110px;resize:vertical}
+ button{display:block;width:100%;margin-top:16px;font:inherit;font-size:18px;font-weight:900;padding:14px;border-radius:14px;border:2px solid #f2c94c;background:linear-gradient(135deg,#0b1f4d,#1d47a8);color:#ffe066;cursor:pointer}
+ button:disabled{opacity:.6}
+ .msg{margin-top:14px;padding:12px;border-radius:12px;font-size:15px;font-weight:700;line-height:1.7;display:none}
+ .ok{display:block;background:#7ee2a0;color:#08351c}
+ .err{display:block;background:#ffb4b4;color:#5c0000}
+ .hint{font-size:12.5px;color:#a9b0cc;margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="w">
+ <h1>🔔 إرسال إشعار لكل اللي عندهم البرنامج</h1>
+ <p class="s">اكتب العنوان والنص، وبعدها الرقم السري. الإشعار بيوصل لكل الأجهزة اللي فيها البرنامج أول ما تفتحه.</p>
+
+ <label for="t">العنوان</label>
+ <input id="t" maxlength="120" placeholder="مثال: اجتماع بكرة">
+ <label for="b">النص</label>
+ <textarea id="b" maxlength="1200" placeholder="اكتب نص الإشعار هنا"></textarea>
+ <label for="p" id="pl">الرقم السري</label>
+ <input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+ <div id="skw" style="display:none">
+  <label for="sk">مفتاح التفعيل (أول مرة بس)</label>
+  <input id="sk" type="password" autocomplete="off" placeholder="المفتاح الطويل">
+  <div class="hint">ده مفتاح طويل بتاخده من مسؤول البرنامج. بيمنع أي حد غريب إنه يسجّل رقم سري مكانك.</div>
+ </div>
+ <div class="hint" id="h"></div>
+ <button id="go" type="button">أرسل الإشعار</button>
+ <div class="msg" id="m"></div>
+
+ <div style="margin-top:26px;padding-top:16px;border-top:1px dashed #7d8db8">
+  <h2 style="font-size:17px;margin:0 0 4px;color:#ffe066">🔑 تغيير الرقم السري</h2>
+  <p class="s" style="margin-bottom:6px">لو عايز تغيّره: اكتب الرقم القديم والجديد.</p>
+  <label for="op">الرقم القديم</label>
+  <input id="op" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+  <label for="np">الرقم الجديد</label>
+  <input id="np" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+  <button id="ch" type="button" style="background:#0b1f4d;color:#ffe066">غيّر الرقم السري</button>
+  <div class="msg" id="m2"></div>
+  <div class="hint">نسيت الرقم؟ مفيش زرار بيعمل كده هنا عن قصد — كل حد يقدر يصفّر الرقم معناه إن أي حد يقدر ياخد مكانك. التصفير بيتعمل من مسؤول البرنامج بطلب منك، وبعدها تكتب رقم جديد من نفس الصفحة.</div>
+ </div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var msg=$('m'),hint=$('h'),pinSet=true;
+function say(t,ok){msg.textContent=t;msg.className='msg '+(ok?'ok':'err')}
+function load(){
+ fetch('/api/notif?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  pinSet=!!d.pinSet;
+  var w=document.getElementById('skw'); if(w)w.style.display=pinSet?'none':'block';
+  if(!pinSet){hint.textContent='أول مرة: مفتاح التفعيل + رقم سري جديد (4 أرقام على الأقل)، وبعدها هتستخدم الرقم لوحده.'}
+  else{hint.textContent='الرقم السري اللي اخترته أول مرة.'}
+ }).catch(function(){hint.textContent=''});
+}
+$('go').onclick=function(){
+ var t=$('t').value.trim(),b=$('b').value.trim(),p=$('p').value.trim();
+ if(!pinSet){ var k0=(document.getElementById('sk')||{}).value||''; if(!k0.trim()){say('اكتب مفتاح التفعيل الأول',false);return} if(p.length<4){say('الرقم السري لازم 4 أرقام على الأقل',false);return} }
+ else if(!t||!b){say('اكتب العنوان والنص',false);return}
+ if(!p){say('اكتب الرقم السري',false);return}
+ $('go').disabled=true;
+ var skv=(document.getElementById('sk')||{}).value||'';
+ fetch('/api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:p,title:t,body:b,setupKey:skv.trim()})})
+  .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})})
+  .then(function(o){
+   $('go').disabled=false;
+   if(o.j&&o.j.setup){pinSet=true;hint.textContent='الرقم السري اتسجل. اكتب الإشعار ودوس أرسل تاني.';say('تم تسجيل الرقم السري ✓ — دلوقتي اكتب الإشعار واضغط أرسل',true);return}
+   if(o.s===200&&o.j.ok){say('تم الإرسال ✓ — هيظهر لكل اللي عندهم البرنامج أول ما يفتحوه',true);$('b').value='';$('t').value=''}
+   else if(o.j&&o.j.error==='bad_pin'){say('الرقم السري غلط',false)}
+   else if(o.j&&o.j.error==='too_many'){say('محاولات كتير غلط — استنى شوية وجرب تاني',false)}
+   else if(o.j&&o.j.error==='pin_short'){say('الرقم السري لازم 4 أرقام على الأقل',false)}
+   else if(o.j&&o.j.error==='setup_locked'){say('مفتاح التفعيل غلط أو ناقص',false)}
+   else if(o.j&&o.j.error==='empty'){say('اكتب العنوان والنص',false)}
+   else{say('حصلت مشكلة، جرب تاني',false)}
+  })
+  .catch(function(){$('go').disabled=false;say('مفيش اتصال، جرب تاني',false)});
+};
+var ch=$('ch'),m2=$('m2');
+function say2(t,ok){m2.textContent=t;m2.className='msg '+(ok?'ok':'err')}
+ch.onclick=function(){
+ var o=$('op').value.trim(),n=$('np').value.trim();
+ if(!o){say2('اكتب الرقم القديم',false);return}
+ if(n.length<4){say2('الرقم الجديد لازم 4 أرقام على الأقل',false);return}
+ ch.disabled=true;
+ fetch('/api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:o,action:'changePin',newPin:n})})
+  .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})})
+  .then(function(o2){
+   ch.disabled=false;
+   if(o2.s===200&&o2.j.ok){say2('تم تغيير الرقم السري ✓ — استخدم الجديد من دلوقتي',true);$('op').value='';$('np').value=''}
+   else if(o2.j&&o2.j.error==='bad_pin'){say2('الرقم القديم غلط',false)}
+   else if(o2.j&&o2.j.error==='too_many'){say2('محاولات كتير غلط — استنى شوية',false)}
+   else if(o2.j&&o2.j.error==='pin_short'){say2('الرقم الجديد لازم 4 أرقام على الأقل',false)}
+   else{say2('حصلت مشكلة، جرب تاني',false)}
+  })
+  .catch(function(){ch.disabled=false;say2('مفيش اتصال، جرب تاني',false)});
+};
+load();
+})();
+</script>
+</body>
+</html>
